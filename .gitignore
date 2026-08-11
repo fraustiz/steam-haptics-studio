@@ -1,0 +1,22 @@
+/target
+**/*.rs.bk
+*.pdb
+
+# Notes de travail internes, pas destinées au dépôt public
+CLAUDE.md
+/docs/
+
+# Source amont, gardé en local comme référence mais pas redistribué.
+# Voir l'en-tête de src/device.rs pour le récupérer.
+/reference/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
