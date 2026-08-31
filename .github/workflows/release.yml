@@ -1,0 +1,71 @@
+# Publishes a release whenever a v* tag is pushed.
+#
+#   git tag -a v0.2.0 -m "v0.2.0"
+#   git push origin v0.2.0
+#
+# The binary attached to the release is built here, on a clean runner, from
+# exactly the tagged source — not from whatever happened to be on a laptop.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Rust ships preinstalled on the Windows runners; this just pins it to
+      # the current stable so a release never rides on a stale toolchain.
+      - name: Use stable Rust
+        run: |
+          rustup default stable
+          rustup update stable --no-self-update
+          rustc --version
+          cargo --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      # A release must never ship a build whose tests do not pass.
+      - name: Test
+        run: cargo test --release
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Package
+        run: |
+          $name = "steam-haptics-studio-$env:GITHUB_REF_NAME-windows-x86_64"
+          New-Item -ItemType Directory -Path $name | Out-Null
+          Copy-Item target\release\steam-haptics-studio.exe $name\
+          Copy-Item README.md, README.fr.md, LICENSE, LICENSE-UPSTREAM $name\
+          Copy-Item run.bat, diagnostic.bat $name\
+          Compress-Archive -Path "$name\*" -DestinationPath "$name.zip"
+          "ZIP=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      # gh is preinstalled on the runners, so no third-party action is needed
+      # to cut the release.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" `
+            "$env:ZIP" `
+            "target\release\steam-haptics-studio.exe" `
+            --title "$env:GITHUB_REF_NAME" `
+            --generate-notes

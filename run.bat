@@ -6,9 +6,18 @@ rem   run.bat C:\path\to\air.mid -> opens that song and its folder
 rem A folder or a file can also be dropped onto this .bat.
 
 setlocal
-set "EXE=%~dp0target\release\steam-haptics-studio.exe"
+
+rem Released zip: the binary sits next to this script. Source tree: it is
+rem under target\release, and we build it if it is not there yet.
+set "EXE=%~dp0steam-haptics-studio.exe"
+if not exist "%EXE%" set "EXE=%~dp0target\release\steam-haptics-studio.exe"
 
 if not exist "%EXE%" (
+  if not exist "%~dp0Cargo.toml" (
+    echo Binary not found next to this script.
+    pause
+    exit /b 1
+  )
   echo Binary missing, building...
   if not defined CARGO set "PATH=%USERPROFILE%\.cargo\bin;%PATH%"
   pushd "%~dp0"
